@@ -28,21 +28,4 @@ public class SalesSummary {
 
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
-
-    public SalesSummary(Long eventId) {
-        this.eventId = eventId;
-        this.updatedAt = Instant.now();
-    }
-
-    public void addSale(int tickets, BigDecimal amount) {
-        this.ticketsSold += tickets;
-        this.revenue = this.revenue.add(amount);
-        this.updatedAt = Instant.now();
-    }
-
-    public void removeSale(int tickets, BigDecimal amount) {
-        this.ticketsSold -= tickets;
-        this.revenue = this.revenue.subtract(amount);
-        this.updatedAt = Instant.now();
-    }
 }
