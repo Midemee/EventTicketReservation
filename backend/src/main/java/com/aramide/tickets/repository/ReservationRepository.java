@@ -2,13 +2,21 @@ package com.aramide.tickets.repository;
 
 import com.aramide.tickets.entity.Reservation;
 import com.aramide.tickets.entity.ReservationStatus;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface ReservationRepository extends JpaRepository<Reservation, Long> {
+
+    /** SELECT ... FOR UPDATE: two simultaneous cancels of the same reservation run one after the other. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r from Reservation r where r.id = :id")
+    Optional<Reservation> findByIdForUpdate(@Param("id") Long id);
 
     @Query("""
             select coalesce(sum(r.numberOfTickets), 0L)
