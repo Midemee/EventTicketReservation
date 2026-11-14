@@ -24,7 +24,7 @@ public class GlobalExceptionHandler {
 
     // ---------- 404 Not Found ----------
 
-    @ExceptionHandler(EventNotFoundException.class)
+    @ExceptionHandler({EventNotFoundException.class, ReservationNotFoundException.class})
     public ResponseEntity<ApiError> handleNotFound(RuntimeException ex, HttpServletRequest request) {
         return build(HttpStatus.NOT_FOUND, ex.getMessage(), request, null);
     }
@@ -37,7 +37,8 @@ public class GlobalExceptionHandler {
 
     // ---------- 409 Conflict (request is valid, but clashes with the current state) ----------
 
-    @ExceptionHandler({EventHasReservationsException.class, CapacityBelowReservedException.class})
+    @ExceptionHandler({EventHasReservationsException.class, CapacityBelowReservedException.class,
+            PastEventException.class, NotEnoughSeatsException.class, ReservationAlreadyCancelledException.class})
     public ResponseEntity<ApiError> handleConflict(RuntimeException ex, HttpServletRequest request) {
         return build(HttpStatus.CONFLICT, ex.getMessage(), request, null);
     }
@@ -50,6 +51,11 @@ public class GlobalExceptionHandler {
     }
 
     // ---------- 400 Bad Request (the client sent something invalid) ----------
+
+    @ExceptionHandler(MaxTicketsExceededException.class)
+    public ResponseEntity<ApiError> handleBadRequest(RuntimeException ex, HttpServletRequest request) {
+        return build(HttpStatus.BAD_REQUEST, ex.getMessage(), request, null);
+    }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiError> handleValidation(MethodArgumentNotValidException ex, HttpServletRequest request) {
