@@ -1,5 +1,6 @@
 package com.aramide.tickets.service;
 
+import com.aramide.tickets.KafkaTestConfig;
 import com.aramide.tickets.PostgresTestConfig;
 import com.aramide.tickets.dto.ReservationRequest;
 import com.aramide.tickets.dto.ReservationResponse;
@@ -11,8 +12,6 @@ import com.aramide.tickets.exception.PastEventException;
 import com.aramide.tickets.exception.ReservationAlreadyCancelledException;
 import com.aramide.tickets.repository.EventRepository;
 import com.aramide.tickets.repository.ReservationRepository;
-import com.aramide.tickets.repository.SalesSummaryRepository;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -33,7 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
-@Import(PostgresTestConfig.class)
+@Import({PostgresTestConfig.class, KafkaTestConfig.class})
 class ReservationServiceTest {
 
     @Autowired
@@ -44,16 +43,6 @@ class ReservationServiceTest {
 
     @Autowired
     private ReservationRepository reservationRepository;
-
-    @Autowired
-    private SalesSummaryRepository salesSummaryRepository;
-
-    @BeforeEach
-    void cleanDatabase() {
-        reservationRepository.deleteAll();
-        salesSummaryRepository.deleteAll();
-        eventRepository.deleteAll();
-    }
 
     @Test
     void concurrentBookingsForTheLastSeat_onlyOneSucceeds() throws Exception {
@@ -110,7 +99,7 @@ class ReservationServiceTest {
         assertThatThrownBy(() -> reservationService.reserve(event.getId(), request(6)))
                 .isInstanceOf(MaxTicketsExceededException.class);
 
-        assertThat(reservationRepository.count()).isZero();
+        assertThat(reservationRepository.existsByEventId(event.getId())).isFalse();
     }
 
     @Test
@@ -120,7 +109,7 @@ class ReservationServiceTest {
         assertThatThrownBy(() -> reservationService.reserve(event.getId(), request(1)))
                 .isInstanceOf(PastEventException.class);
 
-        assertThat(reservationRepository.count()).isZero();
+        assertThat(reservationRepository.existsByEventId(event.getId())).isFalse();
     }
 
     @Test
@@ -136,8 +125,6 @@ class ReservationServiceTest {
         assertThatThrownBy(() -> reservationService.cancel(booked.id()))
                 .isInstanceOf(ReservationAlreadyCancelledException.class);
     }
-
-    // ---------- helpers ----------
 
     private Event saveEvent(int capacity, Instant date) {
         Event event = new Event();

@@ -11,6 +11,7 @@ import com.aramide.tickets.exception.NotEnoughSeatsException;
 import com.aramide.tickets.exception.PastEventException;
 import com.aramide.tickets.exception.ReservationAlreadyCancelledException;
 import com.aramide.tickets.exception.ReservationNotFoundException;
+import com.aramide.tickets.kafka.ReservationEventPublisher;
 import com.aramide.tickets.repository.EventRepository;
 import com.aramide.tickets.repository.ReservationRepository;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +26,7 @@ public class ReservationService {
 
     private final EventRepository eventRepository;
     private final ReservationRepository reservationRepository;
+    private final ReservationEventPublisher eventPublisher;
 
     @Transactional
     public ReservationResponse reserve(Long eventId, ReservationRequest request) {
@@ -54,7 +56,7 @@ public class ReservationService {
         reservation.setUnitPrice(event.getTicketPrice());
 
         Reservation saved = reservationRepository.save(reservation);
-
+        eventPublisher.publishCreated(saved); // actually sent after commit
         return ReservationResponse.from(saved);
     }
 
@@ -68,6 +70,7 @@ public class ReservationService {
         }
 
         reservation.cancel();
+        eventPublisher.publishCancelled(reservation); // actually sent after commit
         return ReservationResponse.from(reservation);
     }
 }
